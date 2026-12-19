@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101412">
+  <title>Pi Audio Multi Relay — PAMR</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="brand" href="#overview" aria-label="PAMR overview">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span>
+        <span class="brand-text"><strong>PAMR</strong><small>AUDIO RELAY</small></span>
+      </a>
+      <div class="node-block">
+        <span class="eyebrow">THIS NODE</span>
+        <strong id="sidebar-hostname">—</strong>
+        <span class="role-label" id="sidebar-role">—</span>
+      </div>
+      <nav class="nav-tabs" role="tablist" aria-label="Dashboard sections">
+        <button class="nav-link active" type="button" role="tab" aria-selected="true" data-view="overview"><span class="nav-symbol" aria-hidden="true">◉</span> Overview</button>
+        <button class="nav-link" type="button" role="tab" aria-selected="false" data-view="audio"><span class="nav-symbol" aria-hidden="true">≋</span> Audio</button>
+        <button class="nav-link" type="button" role="tab" aria-selected="false" data-view="bluetooth"><span class="nav-symbol" aria-hidden="true">ᛒ</span> Bluetooth</button>
+        <button class="nav-link" type="button" role="tab" aria-selected="false" data-view="network"><span class="nav-symbol" aria-hidden="true">⌁</span> Network</button>
+        <button class="nav-link" type="button" role="tab" aria-selected="false" data-view="system"><span class="nav-symbol" aria-hidden="true">⚙</span> System</button>
+        <button class="nav-link" type="button" role="tab" aria-selected="false" data-view="help"><span class="nav-symbol" aria-hidden="true">?</span> Help</button>
+      </nav>
+      <div class="sidebar-foot">
+        <span class="connection-dot" id="connection-dot"></span>
+        <span id="connection-label">Connecting…</span>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">LOCAL CONTROL / <span id="page-title">OVERVIEW</span></p>
+          <h1 id="node-identity">PAMR node</h1>
+        </div>
+        <div class="topbar-actions">
+          <span class="status-pill" id="service-status"><i></i><span>Checking service</span></span>
+          <button class="button button-quiet refresh-button" id="refresh-button" type="button" aria-label="Refresh status">↻ <span>Refresh</span></button>
+        </div>
+      </header>
+
+      <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+      <section class="view active" id="view-overview" role="tabpanel">
+        <div class="overview-grid">
+          <section class="panel feature-panel">
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow">SIGNAL PATH</p>
+                <h2 id="signal-title">Audio bridge</h2>
+              </div>
+              <span class="live-tag" id="live-tag"><span></span> STANDBY</span>
+            </div>
+            <div class="signal-flow" id="signal-flow">
+              <div class="signal-node">
+                <span class="signal-kicker" id="input-label">INPUT</span>
+                <strong id="input-device">—</strong>
+                <small id="input-detail">Capture source</small>
+              </div>
+              <div class="signal-line" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+              <div class="signal-node signal-node-output">
+                <span class="signal-kicker" id="output-label">OUTPUT</span>
+                <strong id="output-device">—</strong>
+                <small id="output-detail">Receiver endpoint</small>
+              </div>
+            </div>
+            <div id="wifi-summary" hidden></div>
+            <div class="signal-meta">
+              <span id="wire-format">48 kHz · stereo · S16_LE</span>
+              <span id="packet-period">—</span>
+            </div>
+          </section>
+
+          <section class="panel service-panel">
+            <div class="panel-head">
+              <div><p class="eyebrow">SERVICE CONTROL</p><h2>Audio service</h2></div>
+              <span class="state-orb" id="service-orb" aria-hidden="true"></span>
+            </div>
+            <p class="service-summary" id="service-summary">Waiting for status…</p>
+            <div class="service-actions">
+              <button class="button button-primary" id="start-button" type="button">Start</button>
+              <button class="button button-secondary" id="restart-button" type="button">Restart</button>
+              <button class="button button-danger-quiet" id="stop-button" type="button">Stop</button>
+            </div>
+            <p class="fine-print">Start, stop, and restart apply only to this Pi.</p>
+          </section>
+
+          <section class="panel metrics-panel">
+            <div class="panel-head"><div><p class="eyebrow">LIVE HEALTH</p><h2>Stream metrics</h2></div><span class="mono-label" id="metrics-age">AUTO</span></div>
+            <div class="metric-grid" id="metric-grid">
+              <div class="metric"><span>Packets</span><strong id="metric-a">—</strong><small id="metric-a-label">observed</small></div>
+              <div class="metric"><span>Delivered</span><strong id="metric-b">—</strong><small id="metric-b-label">to targets</small></div>
+              <div class="metric"><span>Errors</span><strong id="metric-c">—</strong><small id="metric-c-label">reported</small></div>
+            </div>
+            <p class="health-line" id="health-line">Metrics appear when the service reports its first health line.</p>
+          </section>
+
+          <section class="panel receivers-panel" id="receivers-panel">
+            <div class="panel-head"><div><p class="eyebrow" id="endpoint-eyebrow">DISCOVERED RECEIVERS</p><h2 id="endpoint-title">Receiver nodes</h2></div><span class="count-badge" id="receiver-count">—</span></div>
+            <div class="topology" aria-label="Sender and receiver map">
+              <div class="topology-node topology-sender"><span class="topology-dot" aria-hidden="true"></span><div class="topology-copy"><span class="topology-role">SENDER</span><strong id="map-sender-name">Finding sender…</strong><small id="map-sender-detail">Working group</small></div></div>
+              <div class="topology-receivers" id="map-receivers"><div class="topology-node topology-empty"><span class="topology-dot" aria-hidden="true"></span><div class="topology-copy"><span class="topology-role">RECEIVERS</span><strong>Checking receivers…</strong></div></div></div>
+            </div>
+            <div class="receiver-list" id="receiver-list"><p class="empty-state">Checking the local network…</p></div>
+            <p class="fine-print" id="receiver-footnote">Each receiver has its own dashboard on the local network.</p>
+          </section>
+
+          <section class="panel log-panel">
+            <div class="panel-head"><div><p class="eyebrow">SERVICE JOURNAL</p><h2>Recent activity</h2></div><button class="text-button" id="logs-refresh" type="button">Refresh logs</button></div>
+            <pre class="log-output" id="log-output" aria-live="polite">Loading recent service activity…</pre>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="view-audio" role="tabpanel" hidden>
+        <div class="section-intro"><p class="eyebrow">CONFIGURATION / 01</p><h2>Audio path</h2><p>Set local volume, choose the ALSA device, and adjust audio buffers. Volume and output delays apply when you release the slider. Saving other audio settings briefly restarts the service.</p></div>
+        <form class="settings-form" id="audio-form">
+          <div class="panel form-panel">
+            <div class="form-heading"><div><h3>Device routing</h3><p>Pick the hardware endpoint used by this role.</p></div><span class="step-number">A</span></div>
+            <div class="form-grid">
+              <div class="field" id="capture-field"><label for="capture-device">Capture device</label><select id="capture-device" name="capture_device" aria-describedby="capture-usb"></select><small>Audio source read by the sender.</small><small class="usb-hint" id="capture-usb" role="status"></small></div>
+              <div class="field" id="playback-field"><label for="playback-device">Playback device</label><select id="playback-device" name="playback_device" aria-describedby="playback-usb"></select><small>Output device used by this receiver.</small><small class="usb-hint" id="playback-usb" role="status"></small></div>
+              <div class="field"><label>Local audio format</label><div class="readonly-value" id="audio-format">—</div><small>Keep the same sample rate and channel count across the group.</small></div>
+              <div class="field">
+                <label for="network-codec">Network codec</label>
+                <select id="network-codec" aria-describedby="codec-help">
+                  <option value="pcm">PCM · uncompressed</option>
+                  <option value="opus">Opus</option>
+                </select>
+                <div class="readonly-value" id="detected-codec" hidden></div>
+                <small id="codec-help"></small>
+              </div>
+              <div class="field volume-panel bitrate-field">
+                <div class="volume-heading"><label for="opus-kbps">Bitrate per receiver</label><output for="opus-kbps" id="network-bitrate">—</output></div>
+                <input id="opus-kbps" type="range" min="32" max="320" step="16" value="160" hidden disabled>
+                <div class="timing-scale" id="opus-scale" hidden><span>32 kbps</span><button class="button button-quiet" id="opus-reset" type="button">Reset to 160</button><span id="opus-limit">320 kbps</span></div>
+                <small id="bitrate-help"></small>
+              </div>
+            </div>
+          </div>
+          <div class="panel form-panel volume-panel">
+            <div class="form-heading"><div><h3>Volume</h3><p id="volume-description">Adjust this device’s audio level.</p></div><span class="step-number">♪</span></div>
+            <div class="volume-layout">
+              <div class="volume-control">
+                <div class="volume-heading"><label for="volume-slider" id="volume-label">Local volume</label><output id="volume-value" for="volume-slider">100%</output></div>
+                <input id="volume-slider" type="range" min="0" max="400" step="1" value="100" disabled>
+                <div class="volume-scale"><span>Mute</span><span>100%</span><span>200%</span><span>300%</span><span>400%</span></div>
+                <p class="fine-print" id="volume-help">Boosting above 100% can distort loud audio.</p>
+              </div>
+              <div class="level-meter" aria-label="Local audio output level">
+                <div class="level-meter-head"><span>OUTPUT LEVEL</span><span class="clip-indicator" id="clip-indicator">—</span></div>
+                <div class="level-meter-body">
+                  <div class="level-channel"><div class="level-track"><span class="level-fill" id="level-left"></span></div><span>L</span></div>
+                  <div class="level-channel"><div class="level-track"><span class="level-fill" id="level-right"></span></div><span>R</span></div>
+                  <div class="level-scale"><span>0</span><span>−12</span><span>−24</span><span>−48 dB</span></div>
+                </div>
+                <p class="level-caption" id="level-caption">Waiting for audio level…</p>
+              </div>
+            </div>
+          </div>
+          <div class="panel form-panel">
+            <div class="form-heading"><div><h3>Timing &amp; buffers</h3><p>Smaller buffers reduce delay. Larger buffers help prevent gaps in playback.</p></div><span class="step-number">B</span></div>
+            <div class="form-grid timing-grid">
+              <div class="field timing-field" id="detected-timing" hidden>
+                <div class="volume-heading"><span id="detected-label">Packet period</span><output id="detected-period" aria-labelledby="detected-label">—</output></div>
+                <div class="readonly-value" id="detected-source">Waiting for sender</div>
+                <small>Detected from incoming audio. Change the period on the sender.</small>
+              </div>
+              <div class="field timing-field" id="packet-field" hidden>
+                <div class="volume-heading"><label for="packet-ms">Packet period</label><output id="packet-value" for="packet-ms">—</output></div>
+                <input id="packet-ms" type="range" min="0.5" max="30" step="0.25" value="5" aria-describedby="packet-help" disabled>
+                <div class="timing-scale"><span></span><button class="button button-quiet" type="button" disabled>Reset to 5 ms</button><span></span></div>
+                <small id="packet-help"><span id="packet-size"></span> Receivers detect this period automatically.</small>
+              </div>
+              <div class="field" id="opus-period-field" hidden>
+                <label for="opus-period">Opus packet period</label>
+                <select id="opus-period" disabled>
+                  <option value="2.5">2.5 ms</option><option value="5" selected>5 ms</option>
+                  <option value="10">10 ms</option><option value="20">20 ms</option>
+                </select>
+                <small><span id="opus-size"></span> Shorter packets reduce delay and increase network overhead.</small>
+              </div>
+              <div class="field timing-field" id="jitter-field" hidden>
+                <div class="volume-heading"><label for="jitter-ms">Jitter prefill</label><output id="jitter-value" for="jitter-ms">—</output></div>
+                <input id="jitter-ms" type="range" min="5" max="500" step="0.1" value="50" aria-describedby="jitter-help" disabled>
+                <div class="timing-scale"><span></span><button class="button button-quiet" type="button" disabled>Reset to 50 ms</button><span></span></div>
+                <small id="jitter-help">Audio buffered before playback on this receiver.</small>
+              </div>
+              <div class="field timing-field">
+                <div class="volume-heading"><label for="alsa-buffer-ms">ALSA buffer</label><output id="alsa-buffer-value" for="alsa-buffer-ms">—</output></div>
+                <input id="alsa-buffer-ms" type="range" min="10" max="500" step="0.1" value="15" aria-describedby="alsa-buffer-help" disabled>
+                <div class="timing-scale"><span></span><button class="button button-quiet" type="button" disabled>Reset to 15 ms</button><span></span></div>
+                <small id="alsa-buffer-help">Local hardware buffer. PAMR requests at least two packets.</small>
+              </div>
+              <div class="field timing-field" id="max-buffer-field" hidden>
+                <div class="volume-heading"><label for="max-buffer-ms">Maximum receiver buffer</label><output id="max-buffer-value" for="max-buffer-ms">—</output></div>
+                <input id="max-buffer-ms" type="range" min="25" max="2000" step="0.1" value="100" aria-describedby="max-buffer-help" disabled>
+                <div class="timing-scale"><span></span><button class="button button-quiet" type="button" disabled>Reset to 100 ms</button><span></span></div>
+                <small id="max-buffer-help">Limits playback delay. PAMR reserves at least two packets beyond prefill.</small>
+              </div>
+            </div>
+            <p class="timing-notice" id="timing-notice" role="status" hidden></p>
+            <p class="timing-notice" id="stream-buffers" hidden></p>
+          </div>
+          <div class="panel form-panel" id="delay-panel" hidden>
+            <div class="form-heading"><div><h3>Output delay</h3><p>Delay the outputs you hear first. Changes apply immediately and can cause a brief pause or skip.</p></div><span class="step-number">C</span></div>
+            <div class="form-grid timing-grid" id="delay-controls"></div>
+          </div>
+          <div class="form-actions"><span class="save-state" id="audio-save-state">Saved settings are active.</span><button class="button button-primary" type="submit">Save audio settings</button></div>
+        </form>
+      </section>
+
+      <section class="view" id="view-bluetooth" role="tabpanel" hidden>
+        <div class="section-intro"><p class="eyebrow">LOCAL WIRELESS OUTPUTS</p><h2>Bluetooth</h2><p>Classic A2DP speakers play automatically when you connect them. For LE Audio speakers, enable Use as audio receiver after pairing.</p></div>
+        <details class="panel bt-notice">
+          <summary>Pairing and LE Audio</summary>
+          <p>Speaker codec shows the codecs shared by the connected speaker and its controller. Auto keeps the negotiated codec until the next connection. Changing a codec or buffer can briefly interrupt playback.</p>
+          <p>Use Bitrate presets for SBC, LDAC or MP3 where available. Rates are estimates and depend on the speaker, channel mode and sample rate. Other codecs use the settings negotiated by Bluetooth.</p>
+          <p>On a unicast controller with an LC3 source, pair an LE Audio speaker, select LC3 if needed and enable Use as audio receiver. Some BLE devices only offer controls. To move a device to another controller, pair it again on that controller.</p>
+          <p>LE Audio is experimental and requires 48 kHz mono or stereo input. If a paired BLE entry has no audio service, use Scan for Classic audio to look for a separate speaker entry.</p>
+          <p>Receiver volume applies after this Pi’s Audio volume. The meters show the signal sent to Bluetooth and can’t detect distortion inside the speaker. Each speaker has its own added delay and may be out of sync with network receivers.</p>
+        </details>
+        <p id="bluetooth-status" role="status">Loading Bluetooth controllers…</p>
+        <div id="bluetooth-prompts" aria-live="polite"></div>
+        <div id="bluetooth-controllers" class="bt-controllers"></div>
+      </section>
+
+      <section class="view" id="view-network" role="tabpanel" hidden>
+        <div class="section-intro"><p class="eyebrow">CONFIGURATION / 02</p><h2>Network & discovery</h2><p>Set the UDP endpoint, discovery interface, source filter, and any fixed sender targets.</p></div>
+        <section class="panel wifi-panel">
+          <h2>Wi-Fi signal</h2>
+          <div id="wifi-links">Reading wireless adapters…</div>
+          <p class="fine-print">Signal is measured at this Pi. Check Current audio path below to see which adapter PAMR uses.</p>
+        </section>
+        <section class="panel wifi-panel">
+          <h2>Join a Wi-Fi network</h2>
+          <p class="fine-print">Keep Ethernet plugged in until you can open this dashboard at the new Wi-Fi address. Changing networks can interrupt wireless audio.</p>
+          <form id="wifi-form" method="post" autocomplete="off">
+            <p>Use your Pi administrator login. HTTP sends both the Pi and Wi-Fi passwords unencrypted. Use a trusted LAN.</p>
+            <div class="form-grid">
+              <div class="field"><label for="wifi-user">Pi username</label><input id="wifi-user" autocomplete="username" required></div>
+              <div class="field"><label for="wifi-login">Pi password</label><input type="password" id="wifi-login" autocomplete="current-password" required></div>
+              <div class="field"><label for="wifi-adapter">Wi-Fi adapter</label><select id="wifi-adapter"><option value="">Automatic</option></select></div>
+            </div>
+            <div class="form-actions compact"><button class="button button-secondary" type="button" id="wifi-scan">Scan for networks</button><button class="button button-quiet" type="button" id="wifi-enable">Enable Wi-Fi</button></div>
+            <div class="field"><label for="wifi-list">Network</label><select id="wifi-list"><option value="">Enter a network manually</option></select></div>
+            <div class="form-grid" id="wifi-manual">
+              <div class="field"><label for="wifi-ssid">Network name (SSID)</label><input id="wifi-ssid" required maxlength="32"></div>
+              <div class="field"><label for="wifi-security">Security</label><select id="wifi-security"><option value="WPA2">WPA2 Personal</option><option value="WPA3">WPA3 Personal</option><option value="Open">Open</option></select></div>
+            </div>
+            <div class="field" id="wifi-secret"><label for="wifi-password">Wi-Fi password</label><input type="password" id="wifi-password" autocomplete="new-password" required maxlength="63"></div>
+            <div class="form-actions compact"><button class="button button-primary" id="wifi-join">Connect &amp; save</button></div>
+            <p role="status" id="wifi-feedback"></p>
+          </form>
+        </section>
+        <form class="settings-form" id="network-form">
+          <div class="panel form-panel">
+            <div class="form-heading"><div><h3>UDP transport</h3><p>Audio remains unicast to each discovered or static receiver.</p></div><span class="step-number">A</span></div>
+            <div class="form-grid three-col">
+              <div class="field"><label for="bind-address">Listen address</label><input id="bind-address" type="text" inputmode="decimal" autocomplete="off" required><small>IPv4 bind address, usually 0.0.0.0.</small></div>
+              <div class="field"><label for="udp-port">UDP port</label><input id="udp-port" type="number" min="1" max="65535" step="1" required><small>Receivers advertise this port.</small></div>
+              <div class="field"><label for="socket-buffer">Socket buffer <span class="unit">bytes</span></label><input id="socket-buffer" type="number" min="65536" max="16777216" step="4096" required><small>Kernel UDP receive/send buffer.</small></div>
+              <div class="field" id="audio-interface-field"><label for="audio-interface" id="audio-interface-label">Audio adapter</label><select id="audio-interface"><option value="">Automatic</option></select><small id="audio-interface-help">Choose Ethernet or Wi-Fi for audio.</small></div>
+              <div class="field"><label>Current audio path</label><div class="network-route" id="current-audio-interface">Checking route…</div><small id="current-audio-route-detail">Active network interface for this audio service.</small></div>
+            </div>
+          </div>
+          <div class="panel form-panel" id="discovery-panel">
+            <div class="form-heading"><div><h3>Receiver discovery</h3><p>Browse Avahi DNS-SD on the selected IPv4 interface.</p></div><span class="step-number">B</span></div>
+            <div class="form-grid three-col">
+              <div class="field toggle-field"><label for="discovery-enabled">Automatic discovery</label><label class="switch"><input id="discovery-enabled" type="checkbox"><span class="switch-track"></span><span class="sr-only">Enable automatic receiver discovery</span></label><small>Only receivers in the same working group are discovered.</small></div>
+              <div class="field"><label for="discovery-interface">Interface</label><select id="discovery-interface" required></select><small>Choose a connected Ethernet or Wi-Fi adapter.</small></div>
+              <div class="field"><label for="discovery-subnet">IPv4 subnet</label><input id="discovery-subnet" type="text" inputmode="decimal" autocomplete="off" required><small>CIDR used to filter discovery results.</small></div>
+              <div class="field"><label for="refresh-seconds">Refresh interval <span class="unit">seconds</span></label><input id="refresh-seconds" type="number" min="1" max="60" step="1" required><small>How often the sender refreshes targets.</small></div>
+            </div>
+          </div>
+          <div class="panel form-panel" id="allowlist-panel">
+            <div class="form-heading"><div><h3>Allowed audio sources</h3><p>One IPv4 address or CIDR per line. Default: allow any IPv4 sender.</p></div><span class="step-number">C</span></div>
+            <div class="field"><label for="source-allowlist">Source allowlist</label><textarea id="source-allowlist" rows="3" spellcheck="false"></textarea><small>Filtering is not authentication; keep this service on a trusted LAN.</small></div>
+          </div>
+          <div class="panel form-panel" id="targets-panel">
+            <div class="form-heading"><div><h3>Static sender targets</h3><p>Optional fallback targets; one IPv4 address or hostname per line, with optional :port.</p></div><span class="step-number">D</span></div>
+            <div class="field"><label for="static-targets">Targets</label><textarea id="static-targets" rows="3" spellcheck="false" placeholder="192.168.1.50\n192.168.1.51:5005"></textarea><small>Auto-discovered targets are still used when discovery is enabled.</small></div>
+          </div>
+          <div class="form-actions"><span class="save-state" id="network-save-state">Saved settings are active.</span><button class="button button-primary" type="submit">Save network settings</button></div>
+        </form>
+      </section>
+
+      <section class="view" id="view-system" role="tabpanel" hidden>
+        <div class="section-intro"><p class="eyebrow">NODE / 03</p><h2>System details</h2><p>Runtime health, service identity, and dashboard connection details for this Pi.</p></div>
+        <div class="system-grid">
+          <section class="panel form-panel"><div class="form-heading"><div><h3>Node identity</h3><p>Role, working group, and ID selected during installation.</p></div></div><dl class="detail-list"><div><dt>Hostname</dt><dd id="detail-hostname">—</dd></div><div><dt>Role</dt><dd id="detail-role">—</dd></div><div><dt>Working group / ID</dt><dd id="detail-node-id">—</dd></div><div><dt>Service unit</dt><dd id="detail-unit">—</dd></div><div><dt>Discovery network</dt><dd id="detail-network">—</dd></div><div><dt>UDP endpoint</dt><dd id="detail-endpoint">—</dd></div><div><dt>Service restarts</dt><dd id="detail-restarts">—</dd></div></dl></section>
+          <div class="system-options">
+            <section class="panel form-panel" id="device-power">
+              <div class="form-heading"><div><h3>Device power</h3><p id="power-status" role="status">These actions stop all services on this Pi. Confirm with your Pi administrator login.</p></div></div>
+              <div class="power-actions">
+                <button type="button" id="device-restart" class="button button-secondary" disabled>Restart Pi</button>
+                <button type="button" id="device-shutdown" class="button button-danger-quiet" disabled>Shut down Pi</button>
+              </div>
+            </section>
+            <section class="panel form-panel"><div class="form-heading"><div><h3>Runtime options</h3><p>Health output interval for service logs.</p></div></div><form id="runtime-form"><div class="field"><label for="stats-interval">Health interval <span class="unit">seconds</span></label><input id="stats-interval" type="number" min="0.2" max="3600" step="0.1" required><small>How often the audio process reports packet counters.</small></div><div class="form-actions compact"><button class="button button-primary" type="submit">Save</button></div></form></section>
+          </div>
+          <section class="panel security-panel"><span class="security-icon" aria-hidden="true">◎</span><div><h3>Local network only</h3><p>Anyone who can reach the dashboard can view settings and control audio. Wi-Fi setup and device power require an administrator login. Keep port 8080 on a trusted network and do not forward it to the internet.</p></div></section>
+        </div>
+      </section>
+
+      <section class="view" id="view-help" role="tabpanel" hidden>
+        <div class="section-intro"><p class="eyebrow">PAMR guide</p><h2>Setup &amp; troubleshooting</h2><p>Choose a topic for step-by-step checks on this Pi.</p></div>
+        <div class="help-topics">
+          <section class="panel">
+            <h2>Network audio</h2>
+            <details open><summary>Send audio to a receiver</summary>
+              <ol><li>Connect both Pis to the same LAN. Check <strong>System</strong> for matching working groups and a unique ID for each receiver.</li>
+              <li>In <strong>Audio → Device routing</strong>, choose the sender’s capture input and the receiver’s playback device. Save each change.</li>
+              <li>On the sender, open <strong>Network</strong>. Enable receiver discovery and choose the connected adapter and its subnet. Save, then check <strong>Overview</strong> for the receiver.</li>
+              <li>Start both audio services. Look for <strong>Receiving audio</strong> on the receiver and play a known source. Check volume on both Pis.</li></ol>
+            </details>
+            <details><summary>Choose PCM or Opus</summary>
+              <p>Open Audio on the sender. PCM preserves every sample and uses 1,536 kbps for 48 kHz stereo. Opus compresses audio to save bandwidth. Start at 160 kbps and 5 ms. Update every receiver before switching to Opus. Return to PCM if an older receiver goes silent.</p>
+              <p>Receivers detect the codec, bitrate and packet period automatically. Local devices still use 16-bit PCM. Bluetooth speakers negotiate their own codec separately.</p>
+            </details>
+            <details><summary>No receiver appears or audio stops</summary>
+              <p>Open the receiver dashboard at its current IP on port 8080. Check the sender’s discovery interface after switching cables. Both devices need multicast discovery through Avahi. Guest Wi-Fi or client isolation can block it.</p>
+              <p>On the receiver, use Automatic and listen on 0.0.0.0 to allow either adapter. Check the source allowlist includes the sender’s active IP. For a static target, match the receiver’s IP and UDP port, usually 5004. Avoid adding a second address for the same Pi.</p>
+            </details>
+            <details><summary>Set up Wi-Fi over Ethernet</summary>
+              <p>Open Network → Join a Wi-Fi network on a trusted LAN. HTTP sends passwords unencrypted.</p>
+              <p>Enter your Pi administrator login, scan, choose the network and enter its password. For a hidden network enter the name and security manually. Choose Connect &amp; save. Open the new Wi-Fi address on port 8080 before unplugging Ethernet. On a sender, also switch discovery and any fixed Ethernet audio route to Wi-Fi.</p>
+            </details>
+            <details><summary>Weak signal or Wi-Fi drops</summary>
+              <p>Check <strong>Network → Wi-Fi signal</strong>. A reading of −50 dBm is stronger than −75 dBm. Strong signal can still have interference. Try Ethernet as a comparison, or move closer and try 5 GHz.</p>
+              <p>Use <strong>nmtui</strong> on the Pi to join Wi-Fi and enable automatic connection. Set the correct local Wi-Fi country in <strong>raspi-config</strong>. If the network is missing, check that the Pi supports the access point’s channel.</p>
+              <p>Ethernet and Wi-Fi usually have different IPs. After unplugging Ethernet, allow a few seconds for routing to switch and reopen the dashboard using the Wi-Fi IP.</p>
+            </details>
+          </section>
+          <section class="panel">
+            <h2>Bluetooth &amp; playback</h2>
+            <details open><summary>Add a speaker or headphones</summary>
+              <ol><li>Open <strong>Bluetooth</strong> on the Pi that will play to the speaker. Choose the built-in or USB controller and power it on.</li>
+              <li>Put the speaker in pairing mode. Choose <strong>Classic + BLE</strong>, then <strong>Scan for devices</strong>. Select <strong>Pair &amp; connect</strong> and follow any PIN or confirmation prompt.</li>
+              <li><strong>Use as audio receiver</strong> turns on automatically for Classic A2DP speakers and headphones. Turn it off to stay connected without playing audio. Check the indented branch on Overview. Adjust this output’s volume in Bluetooth. Network receivers can play at the same time.</li></ol>
+            </details>
+            <details><summary>Paired but silent or disconnected</summary>
+              <p>Disconnect other phones or Pis using the speaker. Reconnect from the same controller and check that audio output is enabled. If a BLE entry has no compatible LC3 endpoint, put the speaker in pairing mode and scan with <strong>Classic only</strong> to find its audio entry.</p>
+              <p>Check the device meter while playing audio. If it moves, check the speaker’s own volume and input. If pairing keeps failing, choose <strong>Forget device</strong> and pair again. This removes the saved pairing on that controller.</p>
+            </details>
+            <details><summary>Line up speakers that sound out of sync</summary>
+              <p>Play a steady click or drum beat. Leave the slowest speaker at 0 ms and add delay to speakers you hear earlier. If A plays after 20 ms and B and C after 10 ms, add 10 ms to B and C. Use the 1 ms buttons to fine-tune at your listening position.</p>
+              <p>In <strong>Audio → Output delay</strong>, Receiver delay affects all outputs on this Pi. Wired delay adds time only to its playback device. Under <strong>Bluetooth</strong>, each paired speaker has its own additional delay. A 20 ms receiver delay plus 10 ms on a speaker adds 30 ms to that speaker.</p>
+              <p>Changes save immediately and may cause a brief skip or pause. Bluetooth transport delay, when available, is only an estimate of part of the audio path. Network packets cannot tell when sound reaches you. Check alignment again after reconnecting or changing buffers.</p>
+            </details>
+            <details><summary>Packet size and buffer defaults</summary>
+              <p>In <strong>Audio → Timing &amp; buffers</strong>, set the packet period on the sender. Receivers follow it automatically. Keep the sample rate, channel count and format the same on all devices. Update every receiver before using longer periods. With 48 kHz stereo PCM, each 20 ms block travels in three UDP datagrams and each 30 ms block in four. If a part is missing at playback, the whole block is replaced with silence. Longer periods also increase the minimum ALSA buffer.</p>
+              <p>New installations use 5 ms packets and a 15 ms ALSA buffer on each Pi. The receiver starts playback with 50 ms of audio queued and allows up to 100 ms in the queue. Receivers round buffer requests up to whole packets at runtime and keep your saved preferences when the period changes. Select <strong>Save audio settings</strong> to apply local changes.</p>
+            </details>
+            <details><summary>Crackling, gaps or delay</summary>
+              <p>Lower the volume where you see a red CLIP indicator. If only Bluetooth breaks up, move the speaker closer and compare with wired playback. Bluetooth can lag behind network speakers.</p>
+              <p>On <strong>Overview → Recent activity</strong>, refresh logs twice a few seconds apart. Rising late or silence counts suggest delivery problems. Check Wi-Fi first, then increase receiver <strong>Jitter prefill</strong> in small steps below the maximum buffer. For repeated underruns, try a larger <strong>ALSA buffer</strong>. Change one setting at a time. Larger buffers add delay.</p>
+            </details>
+          </section>
+        </div>
+      </section>
+      <footer class="page-footer"><span>PI AUDIO MULTI RELAY</span><span id="footer-host">LOCAL NODE</span></footer>
+    </main>
+  </div>
+  <dialog class="panel" id="power-dialog" aria-labelledby="power-title" aria-describedby="power-description">
+    <form id="power-form" method="dialog">
+      <div class="form-heading"><div><h2 id="power-title"></h2><p id="power-description"></p></div></div>
+      <p class="fine-print">HTTP sends the password unencrypted. Use a trusted LAN.</p>
+      <div class="field"><label for="power-user">Pi administrator username</label><input id="power-user" autocomplete="username" required autofocus></div>
+      <div class="field"><label for="power-password">Pi password</label><input id="power-password" type="password" autocomplete="current-password" required></div>
+      <div id="power-error" role="alert"></div>
+      <div class="power-actions">
+        <button type="button" id="power-cancel" class="button button-secondary">Cancel</button>
+        <button type="submit" id="power-confirm" class="button button-primary"></button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

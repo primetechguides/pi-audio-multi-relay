@@ -1,0 +1,18 @@
+[Unit]
+Description=Set up Pi Audio Multi Relay on first boot
+After=network-online.target cloud-config.service sound.target
+Wants=network-online.target
+ConditionPathExists=!/etc/pamr/image-configured
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/pamr-image
+ExecStart=/usr/bin/python3 -B -m deploy.image.firstboot
+Environment=DEBIAN_FRONTEND=noninteractive
+Restart=on-failure
+RestartSec=15
+PrivateTmp=true
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

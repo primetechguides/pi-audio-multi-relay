@@ -1,0 +1,3 @@
+* text=auto eol=lf
+# The builder converts the Windows template to CRLF when creating the helper.
+*.cmd text eol=lf

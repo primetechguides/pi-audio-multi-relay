@@ -1,0 +1,33 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+*.log
+*.swp
+.DS_Store
+
+# Local setup and credentials
+/config.json
+/bluetooth.json
+.env
+.env.*
+*.pem
+*.key
+*.token
+*.nmconnection
+
+# Archives, disk images and machine-specific Imager menus
+/pi-audio-multi-relay.tar.gz
+*.img
+*.img.xz
+*.img.partial
+*.deb
+*.zip
+pamr-imager*.json
+*.rpi-imager-manifest

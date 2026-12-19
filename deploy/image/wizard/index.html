@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>First setup · Pi Audio Multi Relay</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div><strong>PAMR</strong><small>PI AUDIO MULTI RELAY</small></div>
+      <span id="host"></span>
+    </header>
+    <h1 id="title">Set up this Pi</h1>
+    <p id="intro">Checking local devices…</p>
+    <form id="setup" hidden method="post">
+      <section>
+        <h2>Relay settings</h2>
+        <div class="pair">
+          <label>Working group<select id="group"></select></label>
+          <label id="receiver" hidden>Receiver ID<input id="id" value="0001" maxlength="49" autocomplete="off" placeholder="0001"></label>
+        </div>
+        <p id="identity"></p>
+        <label><span id="direction">Audio device</span> (optional)<select id="device" aria-describedby="hardware"></select></label>
+        <p id="hardware"></p>
+        <label>Audio network<select id="interface"></select></label>
+        <button type="button" id="refresh">↻ Refresh devices</button>
+      </section>
+      <section>
+        <h2>Pi administrator</h2>
+        <p>Use an administrator account on this Pi. HTTP sends the password unencrypted. Use a trusted LAN.</p>
+        <div class="pair">
+          <label>Username<input id="user" autocomplete="username" required></label>
+          <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+        </div>
+      </section>
+      <button class="primary" id="save" type="submit">Finish setup</button>
+    </form>
+    <section id="ready" hidden>
+      <h2 id="installed"></h2>
+      <p id="next-step" hidden>When you connect your device, open Audio → Device routing, choose it and click Save audio settings to start audio.</p>
+      <p>Allow a few seconds for the dashboard to start. Use this Pi’s IP address if your network does not resolve local names.</p>
+      <a class="primary" id="open">Open dashboard →</a>
+    </section>
+    <p role="status" id="message"></p>
+  </main>
+</body>
+</html>

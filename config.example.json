@@ -1,0 +1,40 @@
+{
+  "config_version": 1,
+  "audio": {
+    "capture_device": "hw:CARD=ReceiverSolid,DEV=0",
+    "playback_device": "hw:CARD=Audio,DEV=0",
+    "rate": 48000,
+    "channels": 2,
+    "format": "S16_LE",
+    "codec": "pcm",
+    "opus_kbps": 160,
+    "packet_ms": 5.0,
+    "jitter_ms": 50.0,
+    "alsa_buffer_ms": 15.0,
+    "volume_percent": 100
+  },
+  "network": {
+    "bind": "0.0.0.0",
+    "port": 5004,
+    "socket_buffer_bytes": 262144,
+    "audio_interface": ""
+  },
+  "receiver": {
+    "source_allowlist": [
+      "0.0.0.0/0"
+    ],
+    "max_buffer_ms": 100.0,
+    "delay_ms": 0,
+    "wired_delay_ms": 0
+  },
+  "runtime": {
+    "stats_interval": 5.0
+  },
+  "discovery": {
+    "enabled": true,
+    "interface": "eth0",
+    "subnet": "192.168.1.0/24",
+    "refresh_seconds": 5.0
+  },
+  "targets": []
+}

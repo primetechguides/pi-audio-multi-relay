@@ -1,0 +1,10 @@
+#!/usr/bin/python3
+"""Root-owned entry point used only by the PAMR dashboard sudo allowlist."""
+
+import sys
+
+sys.path.insert(0, "/opt/pi-audio-multi-relay")
+
+from pibridge.webcontrol import main
+
+raise SystemExit(main())
